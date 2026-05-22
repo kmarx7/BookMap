@@ -1,0 +1,1433 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>BookMap — 키워드 하나로, 읽어야 할 책의 지도를 만듭니다.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" />
+<style>
+  :root{
+    --bg-primary:#0a0a0a;
+    --bg-secondary:#111110;
+    --bg-card:#141210;
+    --bg-card-2:#191614;
+    --text-primary:#e8e0d0;
+    --text-muted:#8a7f72;
+    --text-dim:#5c544a;
+    --accent:#c9a84c;
+    --accent-soft:#a88a36;
+    --accent-dim:rgba(201,168,76,.15);
+    --accent-glow:rgba(201,168,76,.35);
+    --line:rgba(232,224,208,.08);
+    --line-strong:rgba(232,224,208,.16);
+    --serif-ko:"Noto Serif KR",serif;
+    --serif-en:"Playfair Display",serif;
+    --sans:"DM Sans",sans-serif;
+    --mono:"DM Mono",ui-monospace,monospace;
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg-primary);
+    color:var(--text-primary);
+    font-family:var(--sans);
+    font-size:16px;
+    line-height:1.55;
+    overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+  a{color:inherit;text-decoration:none}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  input{font-family:inherit;color:inherit}
+  ::selection{background:var(--accent);color:#0a0a0a}
+
+  /* Grid overlay background */
+  .grid-overlay{
+    position:fixed;inset:0;pointer-events:none;z-index:0;
+    background-image:
+      linear-gradient(rgba(232,224,208,.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(232,224,208,.025) 1px, transparent 1px);
+    background-size:80px 80px;
+    mask-image:radial-gradient(ellipse 90% 80% at 50% 30%, black 30%, transparent 80%);
+  }
+  .vignette{
+    position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:radial-gradient(ellipse 70% 60% at 50% 0%, rgba(201,168,76,.04), transparent 60%);
+  }
+
+  /* Container */
+  .container{
+    max-width:1200px;
+    margin:0 auto;
+    padding:0 32px;
+    position:relative;
+    z-index:1;
+  }
+  @media (max-width:767px){ .container{padding:0 20px} }
+
+  /* Section utilities */
+  section{position:relative;z-index:1}
+  .section-divider{
+    border:none;
+    border-top:1px dashed rgba(201,168,76,.22);
+    margin:0;
+  }
+
+  /* Eyebrow / section label */
+  .eyebrow{
+    font-family:var(--mono);
+    font-size:11px;
+    letter-spacing:.22em;
+    text-transform:uppercase;
+    color:var(--accent);
+    display:inline-flex;
+    align-items:center;
+    gap:10px;
+  }
+  .eyebrow::before{
+    content:"";width:24px;height:1px;background:var(--accent);
+  }
+
+  /* ======== Navigation ======== */
+  nav.topbar{
+    position:fixed;top:0;left:0;right:0;
+    z-index:100;
+    padding:18px 0;
+    transition:background .3s ease, backdrop-filter .3s ease, border-color .3s ease, padding .3s ease;
+    border-bottom:1px solid transparent;
+  }
+  nav.topbar.scrolled{
+    background:rgba(10,10,10,.7);
+    backdrop-filter:blur(14px);
+    -webkit-backdrop-filter:blur(14px);
+    border-bottom-color:var(--line);
+    padding:12px 0;
+  }
+  .nav-inner{display:flex;align-items:center;justify-content:space-between}
+  .logo{display:flex;align-items:center;gap:10px}
+  .logo-mark{
+    width:30px;height:30px;
+    display:grid;place-items:center;
+    color:var(--accent);
+  }
+  .logo-mark svg{display:block;animation:slowSpin 60s linear infinite}
+  @keyframes slowSpin{to{transform:rotate(360deg)}}
+  .logo-word{
+    font-family:var(--serif-en);
+    font-size:22px;
+    font-weight:500;
+    letter-spacing:.01em;
+  }
+  .logo-word em{
+    font-style:italic;
+    color:var(--accent);
+    font-weight:400;
+  }
+  .nav-cta{
+    font-family:var(--mono);
+    font-size:12px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    padding:11px 18px;
+    background:var(--accent);
+    color:#0a0a0a;
+    border-radius:999px;
+    font-weight:500;
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    transition:transform .25s ease, box-shadow .25s ease, background .25s ease;
+  }
+  .nav-cta:hover{
+    transform:translateY(-1px);
+    box-shadow:0 8px 32px -8px var(--accent-glow);
+    background:#d9b85c;
+  }
+  .nav-cta .arr{transition:transform .25s ease}
+  .nav-cta:hover .arr{transform:translateX(3px)}
+
+  /* ======== Hero ======== */
+  .hero{
+    min-height:100vh;
+    padding:140px 0 80px;
+    display:flex;
+    align-items:center;
+    position:relative;
+    overflow:hidden;
+  }
+  .compass-bg{
+    position:absolute;
+    top:50%;left:50%;
+    transform:translate(-50%,-50%);
+    width:min(900px,90vw);
+    aspect-ratio:1/1;
+    opacity:.05;
+    color:var(--text-primary);
+    pointer-events:none;
+    z-index:0;
+    animation:slowSpin 240s linear infinite;
+  }
+  .lat-lines{
+    position:absolute;inset:0;pointer-events:none;z-index:0;
+    background-image:
+      linear-gradient(rgba(201,168,76,.05) 1px, transparent 1px);
+    background-size:100% 14px;
+    mask-image:linear-gradient(180deg, transparent, black 30%, black 70%, transparent);
+    opacity:.6;
+  }
+  .hero-inner{position:relative;z-index:2;width:100%}
+  .hero-coord{
+    font-family:var(--mono);
+    font-size:11px;
+    color:var(--text-dim);
+    letter-spacing:.18em;
+    margin-bottom:28px;
+    display:flex;
+    gap:18px;
+    flex-wrap:wrap;
+  }
+  .hero-coord span::before{
+    content:"◆ ";color:var(--accent);font-size:8px;vertical-align:middle;
+  }
+  h1.hero-title{
+    font-family:var(--serif-ko);
+    font-weight:500;
+    font-size:clamp(40px, 6.4vw, 84px);
+    line-height:1.18;
+    letter-spacing:-.015em;
+    margin:0 0 36px;
+    max-width:14ch;
+    text-wrap:balance;
+  }
+  h1.hero-title .accent{
+    color:var(--accent);
+    font-style:italic;
+    font-family:var(--serif-en);
+    font-weight:400;
+    letter-spacing:-.02em;
+  }
+  h1.hero-title .line{
+    display:block;
+    overflow:hidden;
+  }
+  h1.hero-title .line > span{
+    display:inline-block;
+    opacity:0;
+    transform:translateY(110%);
+    animation:lineUp .9s cubic-bezier(.2,.7,.2,1) forwards;
+  }
+  h1.hero-title .line:nth-child(1) > span{animation-delay:.15s}
+  h1.hero-title .line:nth-child(2) > span{animation-delay:.30s}
+  h1.hero-title .line:nth-child(3) > span{animation-delay:.45s}
+  @keyframes lineUp{to{opacity:1;transform:translateY(0)}}
+
+  .hero-sub{
+    font-size:18px;
+    line-height:1.65;
+    color:var(--text-muted);
+    max-width:46ch;
+    margin:0 0 44px;
+    opacity:0;
+    animation:fadeUp .9s .65s cubic-bezier(.2,.7,.2,1) forwards;
+  }
+  @keyframes fadeUp{from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)}}
+
+  .search-form{
+    display:flex;
+    gap:10px;
+    max-width:560px;
+    margin:0 0 28px;
+    opacity:0;
+    animation:fadeUp .9s .8s cubic-bezier(.2,.7,.2,1) forwards;
+  }
+  .search-input{
+    flex:1;
+    height:60px;
+    padding:0 24px;
+    background:var(--bg-card);
+    border:1px solid var(--line-strong);
+    border-radius:999px;
+    font-size:16px;
+    color:var(--text-primary);
+    outline:none;
+    transition:border-color .25s ease, box-shadow .25s ease, background .25s ease;
+  }
+  .search-input::placeholder{color:var(--text-dim)}
+  .search-input:focus{
+    border-color:var(--accent);
+    box-shadow:0 0 0 4px var(--accent-dim);
+    background:#1a1714;
+  }
+  .search-btn{
+    height:60px;
+    padding:0 28px;
+    background:var(--accent);
+    color:#0a0a0a;
+    border-radius:999px;
+    font-family:var(--mono);
+    font-size:13px;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    font-weight:500;
+    display:inline-flex;
+    align-items:center;
+    gap:10px;
+    transition:transform .25s ease, box-shadow .25s ease, background .25s ease;
+    white-space:nowrap;
+  }
+  .search-btn:hover{
+    transform:translateY(-1px);
+    background:#d9b85c;
+    box-shadow:0 12px 36px -10px var(--accent-glow);
+  }
+  .search-btn .arr{transition:transform .3s ease}
+  .search-btn:hover .arr{transform:translateX(4px)}
+
+  .chips{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    opacity:0;
+    animation:fadeUp .9s .95s cubic-bezier(.2,.7,.2,1) forwards;
+  }
+  .chip{
+    font-family:var(--mono);
+    font-size:12px;
+    color:var(--text-muted);
+    padding:8px 14px;
+    border:1px solid var(--line-strong);
+    border-radius:999px;
+    background:rgba(20,18,16,.5);
+    transition:color .2s ease, border-color .2s ease, background .2s ease, transform .2s ease;
+  }
+  .chip:hover{
+    color:var(--accent);
+    border-color:var(--accent);
+    background:var(--accent-dim);
+    transform:translateY(-2px);
+  }
+
+  .hero-scroll-hint{
+    position:absolute;
+    bottom:32px;left:50%;
+    transform:translateX(-50%);
+    font-family:var(--mono);
+    font-size:10px;
+    letter-spacing:.24em;
+    text-transform:uppercase;
+    color:var(--text-dim);
+    z-index:2;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:10px;
+    opacity:0;
+    animation:fadeUp .9s 1.2s cubic-bezier(.2,.7,.2,1) forwards;
+  }
+  .hero-scroll-hint::after{
+    content:"";
+    width:1px;height:36px;
+    background:linear-gradient(180deg, var(--text-dim), transparent);
+    animation:scrollDot 2.2s ease-in-out infinite;
+  }
+  @keyframes scrollDot{
+    0%,100%{transform:scaleY(.4);transform-origin:top}
+    50%{transform:scaleY(1)}
+  }
+
+  /* ======== Reveal-on-scroll ======== */
+  .reveal{
+    opacity:0;
+    transform:translateY(36px);
+    transition:opacity .9s cubic-bezier(.2,.7,.2,1), transform .9s cubic-bezier(.2,.7,.2,1);
+  }
+  .reveal.in{opacity:1;transform:translateY(0)}
+  .reveal.delay-1{transition-delay:.1s}
+  .reveal.delay-2{transition-delay:.2s}
+  .reveal.delay-3{transition-delay:.3s}
+  .reveal.delay-4{transition-delay:.4s}
+  .reveal.delay-5{transition-delay:.5s}
+
+  /* ======== Section header ======== */
+  .section{padding:140px 0}
+  @media (max-width:767px){ .section{padding:90px 0} }
+  .section-head{margin-bottom:64px;max-width:720px}
+  .section-head h2{
+    font-family:var(--serif-ko);
+    font-weight:500;
+    font-size:clamp(28px, 4vw, 48px);
+    line-height:1.25;
+    letter-spacing:-.01em;
+    margin:18px 0 18px;
+    text-wrap:balance;
+  }
+  .section-head h2 em{
+    font-family:var(--serif-en);
+    font-weight:400;
+    color:var(--accent);
+  }
+  .section-head p{
+    color:var(--text-muted);
+    font-size:17px;
+    margin:0;
+    max-width:54ch;
+    text-wrap:pretty;
+  }
+
+  /* ======== Demo (Section 03) ======== */
+  .demo-frame{
+    background:linear-gradient(180deg, var(--bg-card), #100e0c);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:24px 28px 36px;
+    position:relative;
+    overflow:hidden;
+  }
+  .demo-frame::before{
+    content:"";
+    position:absolute;inset:0;
+    background-image:
+      linear-gradient(rgba(201,168,76,.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(201,168,76,.04) 1px, transparent 1px);
+    background-size:40px 40px;
+    pointer-events:none;
+    mask-image:radial-gradient(ellipse 80% 80% at 50% 50%, black 30%, transparent 90%);
+  }
+  .demo-topbar{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    font-family:var(--mono);
+    font-size:11px;
+    color:var(--text-dim);
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    padding-bottom:18px;
+    border-bottom:1px dashed rgba(201,168,76,.2);
+    position:relative;z-index:1;
+  }
+  .demo-topbar .keyword-badge{
+    color:var(--accent);
+    background:var(--accent-dim);
+    padding:6px 12px;
+    border-radius:999px;
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    border:1px solid rgba(201,168,76,.3);
+  }
+  .demo-canvas{
+    position:relative;
+    margin-top:24px;
+    padding:8px 0 4px;
+    z-index:1;
+  }
+  .demo-svg-layer{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    pointer-events:none;
+    z-index:0;
+  }
+  .demo-svg-layer path{
+    fill:none;
+    stroke:var(--accent);
+    stroke-width:1.5;
+    stroke-dasharray:6 5;
+    stroke-dashoffset:1200;
+    transition:stroke-dashoffset 2.2s cubic-bezier(.6,.05,.3,1);
+  }
+  .demo-frame.in .demo-svg-layer path{stroke-dashoffset:0}
+
+  .root-node{
+    position:relative;z-index:1;
+    display:flex;
+    justify-content:center;
+    margin-bottom:80px;
+  }
+  .root-pill{
+    font-family:var(--serif-ko);
+    font-size:22px;
+    color:var(--text-primary);
+    background:#0a0a0a;
+    padding:14px 28px;
+    border:1px solid var(--accent);
+    border-radius:999px;
+    box-shadow:0 0 0 6px rgba(10,10,10,1), 0 0 24px -4px var(--accent-glow);
+    position:relative;
+  }
+  .root-pill::before, .root-pill::after{
+    content:"";
+    position:absolute;
+    width:6px;height:6px;
+    background:var(--accent);
+    top:50%;transform:translateY(-50%);
+    border-radius:50%;
+  }
+  .root-pill::before{left:-3px}
+  .root-pill::after{right:-3px}
+
+  .branches{
+    position:relative;z-index:1;
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:24px;
+  }
+  @media (max-width:767px){ .branches{grid-template-columns:1fr;gap:32px} }
+
+  .branch{
+    background:#100e0c;
+    border:1px solid var(--line-strong);
+    border-top:2px solid var(--accent);
+    border-radius:4px;
+    padding:20px;
+    opacity:0;
+    transform:translateY(20px);
+    transition:opacity .8s ease, transform .8s ease, border-color .25s ease, box-shadow .25s ease;
+  }
+  .demo-frame.in .branch{opacity:1;transform:translateY(0)}
+  .demo-frame.in .branch:nth-child(1){transition-delay:1.4s}
+  .demo-frame.in .branch:nth-child(2){transition-delay:1.6s}
+  .demo-frame.in .branch:nth-child(3){transition-delay:1.8s}
+  .branch:hover{
+    border-color:var(--accent);
+    box-shadow:0 10px 30px -10px var(--accent-glow);
+  }
+  .branch-tag{
+    font-family:var(--mono);
+    font-size:10px;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    color:var(--accent);
+    margin-bottom:6px;
+  }
+  .branch-title{
+    font-family:var(--serif-ko);
+    font-size:20px;
+    font-weight:500;
+    margin:0 0 18px;
+    color:var(--text-primary);
+  }
+  .book-list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px}
+  .book-list li{
+    display:flex;align-items:flex-start;gap:12px;
+    font-size:14px;color:var(--text-primary);
+    padding:8px 10px;
+    background:rgba(232,224,208,.025);
+    border-radius:4px;
+    border-left:2px solid transparent;
+    transition:background .2s ease, border-color .2s ease;
+  }
+  .book-list li:hover{
+    background:rgba(201,168,76,.06);
+    border-left-color:var(--accent);
+  }
+  .book-num{
+    font-family:var(--mono);
+    font-size:11px;
+    color:var(--accent);
+    background:rgba(201,168,76,.12);
+    width:22px;height:22px;
+    display:grid;place-items:center;
+    border-radius:50%;
+    flex-shrink:0;
+    border:1px solid rgba(201,168,76,.3);
+  }
+  .book-meta{
+    font-family:var(--mono);
+    font-size:11px;
+    color:var(--text-dim);
+    margin-top:2px;
+    letter-spacing:.05em;
+  }
+
+  /* ======== How it works (Section 04) ======== */
+  .how-bg{background:var(--bg-secondary)}
+  .steps{
+    display:grid;
+    grid-template-columns:1fr auto 1fr auto 1fr;
+    gap:32px;
+    align-items:start;
+  }
+  @media (max-width:1023px){
+    .steps{grid-template-columns:1fr;gap:48px}
+    .step-arr{display:none}
+  }
+  .step{position:relative}
+  .step-num{
+    font-family:var(--serif-en);
+    font-size:140px;
+    line-height:1;
+    color:transparent;
+    -webkit-text-stroke:1px var(--accent);
+    font-weight:400;
+    margin-bottom:24px;
+    font-style:italic;
+    letter-spacing:-.04em;
+  }
+  .step-icon{
+    color:var(--accent);
+    margin-bottom:14px;
+  }
+  .step-title{
+    font-family:var(--serif-ko);
+    font-size:24px;
+    font-weight:500;
+    margin:0 0 12px;
+  }
+  .step-desc{
+    color:var(--text-muted);
+    font-size:15px;
+    line-height:1.7;
+    margin:0;
+    max-width:30ch;
+  }
+  .step-arr{
+    color:var(--accent);
+    align-self:center;
+    margin-top:60px;
+    opacity:.6;
+  }
+
+  /* ======== Features grid (Section 05) ======== */
+  .features-grid{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:1px;
+    background:var(--line);
+    border:1px solid var(--line);
+  }
+  @media (max-width:1023px){.features-grid{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width:639px){.features-grid{grid-template-columns:1fr}}
+  .feature{
+    background:var(--bg-card);
+    padding:36px 32px 40px;
+    position:relative;
+    transition:background .3s ease, transform .3s ease;
+  }
+  .feature::before{
+    content:"";
+    position:absolute;
+    top:0;left:0;right:0;
+    height:2px;
+    background:var(--accent);
+    transform:scaleX(0);
+    transform-origin:left;
+    transition:transform .4s ease;
+  }
+  .feature:hover{
+    background:var(--bg-card-2);
+    transform:translateY(-4px);
+    z-index:2;
+  }
+  .feature:hover::before{transform:scaleX(1)}
+  .feature-icon{
+    color:var(--accent);
+    margin-bottom:24px;
+  }
+  .feature-num{
+    position:absolute;
+    top:24px;right:28px;
+    font-family:var(--mono);
+    font-size:11px;
+    color:var(--text-dim);
+    letter-spacing:.1em;
+  }
+  .feature-title{
+    font-family:var(--serif-ko);
+    font-size:20px;
+    font-weight:500;
+    margin:0 0 10px;
+  }
+  .feature-desc{
+    color:var(--text-muted);
+    font-size:14.5px;
+    line-height:1.65;
+    margin:0;
+  }
+
+  /* ======== Stats (Section 06) ======== */
+  .stats-bg{
+    background:#0f0e0c;
+    border-top:1px dashed rgba(201,168,76,.18);
+    border-bottom:1px dashed rgba(201,168,76,.18);
+  }
+  .stats{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:32px;
+  }
+  @media (max-width:767px){.stats{grid-template-columns:1fr;gap:56px}}
+  .stat{
+    text-align:left;
+    border-left:1px solid var(--line-strong);
+    padding-left:28px;
+  }
+  @media (max-width:767px){.stat{border-left:none;border-top:1px solid var(--line-strong);padding-left:0;padding-top:24px}}
+  .stat-num{
+    font-family:var(--mono);
+    font-size:clamp(48px, 7vw, 88px);
+    font-weight:500;
+    color:var(--text-primary);
+    line-height:1;
+    letter-spacing:-.02em;
+    display:flex;
+    align-items:baseline;
+    gap:4px;
+  }
+  .stat-num .suffix{
+    color:var(--accent);
+    font-size:.55em;
+  }
+  .stat-label{
+    font-family:var(--mono);
+    font-size:11px;
+    letter-spacing:.22em;
+    text-transform:uppercase;
+    color:var(--text-muted);
+    margin-top:16px;
+  }
+
+  /* ======== Testimonials (Section 07) ======== */
+  .quotes{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:24px;
+  }
+  @media (max-width:767px){.quotes{grid-template-columns:1fr}}
+  .quote{
+    background:var(--bg-card);
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:36px 32px 32px;
+    position:relative;
+  }
+  .quote-mark{
+    font-family:var(--serif-en);
+    font-size:64px;
+    color:var(--accent);
+    line-height:1;
+    position:absolute;
+    top:18px;right:24px;
+    opacity:.4;
+    font-style:italic;
+  }
+  .quote-text{
+    font-family:var(--serif-ko);
+    font-size:18px;
+    line-height:1.7;
+    margin:0 0 24px;
+    color:var(--text-primary);
+    max-width:34ch;
+  }
+  .quote-attr{
+    display:flex;align-items:center;gap:12px;
+    padding-top:18px;
+    border-top:1px dashed rgba(201,168,76,.2);
+  }
+  .quote-avatar{
+    width:36px;height:36px;border-radius:50%;
+    background:linear-gradient(135deg, var(--accent), #6b5826);
+    display:grid;place-items:center;
+    font-family:var(--mono);font-size:13px;color:#0a0a0a;font-weight:500;
+  }
+  .quote-name{font-size:14px;color:var(--text-primary)}
+  .quote-role{font-family:var(--mono);font-size:11px;color:var(--text-dim);letter-spacing:.12em;text-transform:uppercase}
+
+  /* ======== Final CTA (Section 08) ======== */
+  .cta-section{
+    position:relative;
+    overflow:hidden;
+    padding:160px 0;
+  }
+  .cta-section::before{
+    content:"";
+    position:absolute;inset:0;
+    background:radial-gradient(ellipse 60% 70% at 50% 50%, rgba(201,168,76,.10), transparent 70%);
+    pointer-events:none;
+  }
+  .cta-frame{
+    position:relative;
+    text-align:center;
+    max-width:760px;
+    margin:0 auto;
+    padding:64px 48px;
+    border:1px dashed rgba(201,168,76,.35);
+    border-radius:8px;
+  }
+  .cta-frame::before,.cta-frame::after{
+    content:"";
+    position:absolute;
+    width:24px;height:24px;
+    border:1px solid var(--accent);
+  }
+  .cta-frame::before{top:-1px;left:-1px;border-right:none;border-bottom:none}
+  .cta-frame::after{bottom:-1px;right:-1px;border-left:none;border-top:none}
+  @media (max-width:767px){.cta-frame{padding:48px 24px}}
+  .cta-frame h2{
+    font-family:var(--serif-ko);
+    font-weight:500;
+    font-size:clamp(28px, 4vw, 44px);
+    line-height:1.3;
+    margin:18px 0 32px;
+    text-wrap:balance;
+  }
+  .cta-frame h2 em{
+    font-family:var(--serif-en);
+    font-weight:400;
+    color:var(--accent);
+  }
+  .cta-frame .search-form{margin:0 auto 28px}
+  .cta-badges{
+    display:flex;justify-content:center;flex-wrap:wrap;
+    gap:24px;
+    font-family:var(--mono);
+    font-size:12px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--text-muted);
+  }
+  .cta-badges span{display:inline-flex;align-items:center;gap:8px}
+  .cta-badges svg{color:var(--accent)}
+
+  /* ======== Footer ======== */
+  footer{
+    padding:48px 0 56px;
+    border-top:1px solid var(--line);
+  }
+  .footer-inner{
+    display:flex;justify-content:space-between;align-items:flex-start;
+    gap:32px;flex-wrap:wrap;
+  }
+  .footer-brand .logo-word{font-size:20px}
+  .footer-tag{
+    font-family:var(--serif-ko);
+    font-size:13px;
+    color:var(--text-muted);
+    margin-top:10px;
+    font-style:italic;
+  }
+  .footer-links{
+    display:flex;gap:24px;flex-wrap:wrap;
+    font-family:var(--mono);font-size:12px;
+    letter-spacing:.12em;text-transform:uppercase;color:var(--text-muted);
+  }
+  .footer-links a{transition:color .2s ease}
+  .footer-links a:hover{color:var(--accent)}
+  .footer-copy{
+    font-family:var(--mono);font-size:11px;
+    color:var(--text-dim);letter-spacing:.1em;
+    margin-top:10px;
+    text-align:right;
+  }
+  @media (max-width:639px){.footer-copy{text-align:left}}
+
+  /* Toast */
+  .toast{
+    position:fixed;
+    left:50%;bottom:32px;transform:translateX(-50%) translateY(20px);
+    background:var(--bg-card);
+    border:1px solid var(--accent);
+    color:var(--text-primary);
+    padding:14px 22px;
+    border-radius:999px;
+    font-size:14px;
+    box-shadow:0 20px 60px -10px rgba(0,0,0,.6), 0 0 0 4px rgba(201,168,76,.08);
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .3s ease, transform .3s ease;
+    z-index:200;
+    display:inline-flex;align-items:center;gap:10px;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast svg{color:var(--accent)}
+
+  /* Reduced motion */
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{
+      animation-duration:.01ms !important;
+      animation-iteration-count:1 !important;
+      transition-duration:.01ms !important;
+    }
+    .reveal{opacity:1;transform:none}
+    h1.hero-title .line > span{opacity:1;transform:none}
+    .demo-frame .demo-svg-layer path{stroke-dashoffset:0}
+    .demo-frame .branch{opacity:1;transform:none}
+  }
+</style>
+</head>
+<body>
+
+<div class="grid-overlay" aria-hidden="true"></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<!-- ============ NAV ============ -->
+<nav class="topbar" id="topbar" aria-label="주요 네비게이션">
+  <div class="container nav-inner">
+    <a href="#top" class="logo" aria-label="BookMap 홈으로">
+      <span class="logo-mark" aria-hidden="true">
+        <!-- Compass icon -->
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+          <circle cx="14" cy="14" r="12" stroke="currentColor" stroke-width="1.2"/>
+          <circle cx="14" cy="14" r="8.5" stroke="currentColor" stroke-width=".5" stroke-dasharray="2 2"/>
+          <path d="M14 4 L16.2 14 L14 24 L11.8 14 Z" fill="currentColor"/>
+          <path d="M4 14 L14 11.8 L24 14 L14 16.2 Z" fill="currentColor" opacity=".5"/>
+          <circle cx="14" cy="14" r="1.5" fill="#0a0a0a"/>
+        </svg>
+      </span>
+      <span class="logo-word">Book<em>Map</em></span>
+    </a>
+    <a href="#cta" class="nav-cta">
+      베타 신청하기
+      <span class="arr" aria-hidden="true">→</span>
+    </a>
+  </div>
+</nav>
+
+<main id="top">
+
+<!-- ============ HERO ============ -->
+<section class="hero" aria-labelledby="hero-title">
+  <div class="lat-lines" aria-hidden="true"></div>
+  <div class="compass-bg" aria-hidden="true">
+    <svg viewBox="0 0 600 600" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%">
+      <circle cx="300" cy="300" r="290" stroke="currentColor" stroke-width="1"/>
+      <circle cx="300" cy="300" r="240" stroke="currentColor" stroke-width=".5" stroke-dasharray="3 4"/>
+      <circle cx="300" cy="300" r="180" stroke="currentColor" stroke-width=".5"/>
+      <circle cx="300" cy="300" r="120" stroke="currentColor" stroke-width=".5" stroke-dasharray="2 4"/>
+      <circle cx="300" cy="300" r="60" stroke="currentColor" stroke-width=".5"/>
+      <!-- Cardinal star -->
+      <path d="M300 20 L312 300 L300 580 L288 300 Z" fill="currentColor" opacity=".5"/>
+      <path d="M20 300 L300 288 L580 300 L300 312 Z" fill="currentColor" opacity=".25"/>
+      <!-- Diagonals -->
+      <path d="M85 85 L300 300 L515 515" stroke="currentColor" stroke-width=".4"/>
+      <path d="M515 85 L300 300 L85 515" stroke="currentColor" stroke-width=".4"/>
+      <!-- Tick marks every 30deg -->
+      <g stroke="currentColor" stroke-width="1">
+        <line x1="300" y1="10" x2="300" y2="30"/>
+        <line x1="300" y1="570" x2="300" y2="590"/>
+        <line x1="10" y1="300" x2="30" y2="300"/>
+        <line x1="570" y1="300" x2="590" y2="300"/>
+      </g>
+      <text x="300" y="48" text-anchor="middle" font-family="Playfair Display" font-size="18" fill="currentColor" font-style="italic">N</text>
+      <text x="300" y="565" text-anchor="middle" font-family="Playfair Display" font-size="18" fill="currentColor" font-style="italic">S</text>
+      <text x="48" y="306" text-anchor="middle" font-family="Playfair Display" font-size="18" fill="currentColor" font-style="italic">W</text>
+      <text x="555" y="306" text-anchor="middle" font-family="Playfair Display" font-size="18" fill="currentColor" font-style="italic">E</text>
+    </svg>
+  </div>
+
+  <div class="container hero-inner">
+    <div class="hero-coord">
+      <span>EST. MMXXV</span>
+      <span>READING ATLAS №01</span>
+      <span>LAT 37.5°N · LON 127.0°E</span>
+    </div>
+    <h1 class="hero-title" id="hero-title">
+      <span class="line"><span>키워드 하나로,</span></span>
+      <span class="line"><span>읽어야 할 책의</span></span>
+      <span class="line"><span><em class="accent">지도</em>를 만듭니다.</span></span>
+    </h1>
+    <p class="hero-sub">
+      관심 분야를 입력하면 AI가 세부 분야를 나누고,<br/>
+      분야별 핵심 도서와 읽는 순서를 알려드립니다.
+    </p>
+
+    <form class="search-form" id="heroForm" onsubmit="return submitKeyword(event,'hero')">
+      <input class="search-input" id="heroInput" type="text" placeholder="예) 행동경제학, 양자역학, 디자인 씽킹..." aria-label="관심 키워드 입력"/>
+      <button class="search-btn" type="submit" aria-label="지도 만들기">
+        지도 만들기
+        <span class="arr" aria-hidden="true">→</span>
+      </button>
+    </form>
+
+    <div class="chips" role="list" aria-label="추천 키워드">
+      <button class="chip" role="listitem" data-chip="인공지능">#인공지능</button>
+      <button class="chip" role="listitem" data-chip="철학">#철학</button>
+      <button class="chip" role="listitem" data-chip="마케팅">#마케팅</button>
+      <button class="chip" role="listitem" data-chip="복잡계">#복잡계</button>
+      <button class="chip" role="listitem" data-chip="진화생물학">#진화생물학</button>
+    </div>
+  </div>
+
+  <div class="hero-scroll-hint" aria-hidden="true">SCROLL</div>
+</section>
+
+<hr class="section-divider"/>
+
+<!-- ============ DEMO ============ -->
+<section class="section" aria-labelledby="demo-title">
+  <div class="container">
+    <header class="section-head reveal">
+      <div class="eyebrow">Section 03 / Sample Atlas</div>
+      <h2 id="demo-title">이런 <em>지도</em>가 만들어집니다</h2>
+      <p>키워드 하나를 입력하면 AI가 세부 분야를 나누고, 분야마다 입문부터 응용까지 읽는 순서를 정리해드립니다.</p>
+    </header>
+
+    <div class="demo-frame reveal" id="demoFrame">
+      <div class="demo-topbar">
+        <span>ATLAS · LIVE PREVIEW</span>
+        <span class="keyword-badge">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="5" cy="5" r="3.5" stroke="currentColor"/><path d="M7.5 7.5 L10 10" stroke="currentColor" stroke-linecap="round"/></svg>
+          행동경제학
+        </span>
+      </div>
+
+      <div class="demo-canvas">
+        <svg class="demo-svg-layer" viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M 500 25 C 500 80, 167 80, 167 165"/>
+          <path d="M 500 25 C 500 100, 500 100, 500 165"/>
+          <path d="M 500 25 C 500 80, 833 80, 833 165"/>
+        </svg>
+
+        <div class="root-node">
+          <div class="root-pill">행동경제학</div>
+        </div>
+
+        <div class="branches">
+          <article class="branch">
+            <div class="branch-tag">01 · 기초</div>
+            <h3 class="branch-title">인지심리학</h3>
+            <ul class="book-list">
+              <li><span class="book-num">1</span><div><div>생각에 관한 생각</div><div class="book-meta">D. KAHNEMAN</div></div></li>
+              <li><span class="book-num">2</span><div><div>넛지</div><div class="book-meta">R. THALER</div></div></li>
+              <li><span class="book-num">3</span><div><div>설득의 심리학</div><div class="book-meta">R. CIALDINI</div></div></li>
+            </ul>
+          </article>
+          <article class="branch">
+            <div class="branch-tag">02 · 이론</div>
+            <h3 class="branch-title">행동경제학</h3>
+            <ul class="book-list">
+              <li><span class="book-num">1</span><div><div>상식 밖의 경제학</div><div class="book-meta">D. ARIELY</div></div></li>
+              <li><span class="book-num">2</span><div><div>행동경제학</div><div class="book-meta">M. ALTMAN</div></div></li>
+              <li><span class="book-num">3</span><div><div>돈의 심리학</div><div class="book-meta">M. HOUSEL</div></div></li>
+            </ul>
+          </article>
+          <article class="branch">
+            <div class="branch-tag">03 · 응용</div>
+            <h3 class="branch-title">실전 적용 전략</h3>
+            <ul class="book-list">
+              <li><span class="book-num">1</span><div><div>스틱</div><div class="book-meta">C. HEATH</div></div></li>
+              <li><span class="book-num">2</span><div><div>훅</div><div class="book-meta">N. EYAL</div></div></li>
+              <li><span class="book-num">3</span><div><div>블링크</div><div class="book-meta">M. GLADWELL</div></div></li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider"/>
+
+<!-- ============ HOW IT WORKS ============ -->
+<section class="section how-bg" aria-labelledby="how-title">
+  <div class="container">
+    <header class="section-head reveal">
+      <div class="eyebrow">Section 04 / Method</div>
+      <h2 id="how-title">세 걸음으로 펼쳐지는 <em>독서 지도</em></h2>
+      <p>입력에서 완성된 지도까지, 평균 30초가 걸리지 않습니다.</p>
+    </header>
+
+    <div class="steps">
+      <div class="step reveal">
+        <div class="step-num">01</div>
+        <div class="step-icon">
+          <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="13" cy="13" r="8"/><path d="M19 19 L27 27" stroke-linecap="round"/></svg>
+        </div>
+        <h3 class="step-title">키워드 입력</h3>
+        <p class="step-desc">궁금한 주제나 배우고 싶은 분야를 한 단어로 입력하세요.</p>
+      </div>
+
+      <div class="step-arr reveal delay-1" aria-hidden="true">
+        <svg width="48" height="20" viewBox="0 0 48 20" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M2 10 H44 M38 4 L44 10 L38 16" stroke-linecap="round" stroke-dasharray="3 3"/></svg>
+      </div>
+
+      <div class="step reveal delay-2">
+        <div class="step-num">02</div>
+        <div class="step-icon">
+          <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4">
+            <path d="M4 8 L12 5 L20 8 L28 5 V24 L20 27 L12 24 L4 27 Z"/>
+            <path d="M12 5 V24 M20 8 V27" stroke-dasharray="2 2"/>
+          </svg>
+        </div>
+        <h3 class="step-title">분야 지도 생성</h3>
+        <p class="step-desc">AI가 관련 세부 분야를 나누고 구조화합니다.</p>
+      </div>
+
+      <div class="step-arr reveal delay-3" aria-hidden="true">
+        <svg width="48" height="20" viewBox="0 0 48 20" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M2 10 H44 M38 4 L44 10 L38 16" stroke-linecap="round" stroke-dasharray="3 3"/></svg>
+      </div>
+
+      <div class="step reveal delay-4">
+        <div class="step-num">03</div>
+        <div class="step-icon">
+          <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4">
+            <path d="M6 6 H22 A4 4 0 0 1 26 10 V28 H10 A4 4 0 0 1 6 24 Z"/>
+            <path d="M6 24 A4 4 0 0 1 10 20 H26"/>
+            <path d="M11 11 H21 M11 15 H19"/>
+          </svg>
+        </div>
+        <h3 class="step-title">독서 순서 완성</h3>
+        <p class="step-desc">분야별 핵심 도서와 최적 읽기 순서를 제안합니다.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider"/>
+
+<!-- ============ FEATURES ============ -->
+<section class="section" aria-labelledby="features-title">
+  <div class="container">
+    <header class="section-head reveal">
+      <div class="eyebrow">Section 05 / Capabilities</div>
+      <h2 id="features-title">한 장의 지도가 가진 <em>여섯 가지</em> 기능</h2>
+      <p>키워드에서 출발해 완결된 독서 여정으로 이어지도록 설계된 핵심 기능들입니다.</p>
+    </header>
+
+    <div class="features-grid reveal">
+      <article class="feature">
+        <span class="feature-num">F-01</span>
+        <div class="feature-icon">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.3">
+            <path d="M5 9 L13 6 L23 9 L31 6 V27 L23 30 L13 27 L5 30 Z"/>
+            <path d="M13 6 V27 M23 9 V30" stroke-dasharray="2 2"/>
+          </svg>
+        </div>
+        <h3 class="feature-title">분야 자동 분류</h3>
+        <p class="feature-desc">키워드 하나로 세부 분야를 자동 구조화합니다.</p>
+      </article>
+
+      <article class="feature">
+        <span class="feature-num">F-02</span>
+        <div class="feature-icon">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.3">
+            <path d="M7 7 H25 A4 4 0 0 1 29 11 V32 H11 A4 4 0 0 1 7 28 Z"/>
+            <path d="M7 28 A4 4 0 0 1 11 24 H29"/>
+            <path d="M13 13 H23 M13 17 H21"/>
+          </svg>
+        </div>
+        <h3 class="feature-title">핵심 도서 선별</h3>
+        <p class="feature-desc">분야별 반드시 읽어야 할 책만 엄선합니다.</p>
+      </article>
+
+      <article class="feature">
+        <span class="feature-num">F-03</span>
+        <div class="feature-icon">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.3">
+            <circle cx="8" cy="10" r="3"/>
+            <circle cx="18" cy="18" r="3"/>
+            <circle cx="28" cy="26" r="3"/>
+            <path d="M10.5 11.5 L15.5 16.5 M20.5 19.5 L25.5 24.5" stroke-dasharray="2 2"/>
+          </svg>
+        </div>
+        <h3 class="feature-title">읽기 순서 안내</h3>
+        <p class="feature-desc">입문 → 심화 → 응용 순서로 큐레이션합니다.</p>
+      </article>
+
+      <article class="feature">
+        <span class="feature-num">F-04</span>
+        <div class="feature-icon">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M20 4 L8 20 H17 L14 32 L28 14 H19 Z"/>
+          </svg>
+        </div>
+        <h3 class="feature-title">즉시 생성</h3>
+        <p class="feature-desc">30초 안에 완성된 독서 지도를 제공합니다.</p>
+      </article>
+
+      <article class="feature">
+        <span class="feature-num">F-05</span>
+        <div class="feature-icon">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.3">
+            <circle cx="18" cy="18" r="13"/>
+            <circle cx="18" cy="18" r="8" stroke-dasharray="2 2"/>
+            <circle cx="18" cy="18" r="3"/>
+            <path d="M18 5 V31 M5 18 H31" stroke-width=".8"/>
+          </svg>
+        </div>
+        <h3 class="feature-title">수준별 맞춤</h3>
+        <p class="feature-desc">입문자부터 전문가까지 레벨을 조정할 수 있습니다.</p>
+      </article>
+
+      <article class="feature">
+        <span class="feature-num">F-06</span>
+        <div class="feature-icon">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round">
+            <path d="M12 18 H8 A6 6 0 0 1 8 6 H14 A6 6 0 0 1 20 12"/>
+            <path d="M24 18 H28 A6 6 0 0 1 28 30 H22 A6 6 0 0 1 16 24"/>
+            <path d="M14 18 H22" stroke-dasharray="2 2"/>
+          </svg>
+        </div>
+        <h3 class="feature-title">지도 저장·공유</h3>
+        <p class="feature-desc">생성한 독서 지도를 저장하고 링크로 공유합니다.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============ STATS ============ -->
+<section class="section stats-bg" aria-labelledby="stats-title">
+  <div class="container">
+    <header class="section-head reveal">
+      <div class="eyebrow">Section 06 / Reach</div>
+      <h2 id="stats-title">이미 많은 탐구자들이 <em>지도</em>를 펼쳤습니다</h2>
+    </header>
+    <div class="stats">
+      <div class="stat reveal">
+        <div class="stat-num"><span class="counter" data-target="12000" data-suffix="+">0</span></div>
+        <div class="stat-label">생성된 독서 지도</div>
+      </div>
+      <div class="stat reveal delay-1">
+        <div class="stat-num"><span class="counter" data-target="340" data-suffix="+">0</span></div>
+        <div class="stat-label">지원 주제 분야</div>
+      </div>
+      <div class="stat reveal delay-2">
+        <div class="stat-num"><span class="counter" data-target="4.9" data-decimals="1">0</span><span class="suffix">★</span></div>
+        <div class="stat-label">베타 사용자 만족도</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TESTIMONIALS ============ -->
+<section class="section" aria-labelledby="quotes-title">
+  <div class="container">
+    <header class="section-head reveal">
+      <div class="eyebrow">Section 07 / Voices</div>
+      <h2 id="quotes-title">먼저 펼쳐본 사람들의 <em>이야기</em></h2>
+    </header>
+
+    <div class="quotes">
+      <article class="quote reveal">
+        <span class="quote-mark" aria-hidden="true">"</span>
+        <p class="quote-text">막연하게 AI를 공부하고 싶었는데 어디서부터 시작해야 할지 몰랐어요. BookMap 덕분에 첫 번째 책을 골랐습니다.</p>
+        <div class="quote-attr">
+          <div class="quote-avatar">김</div>
+          <div>
+            <div class="quote-name">김지수</div>
+            <div class="quote-role">Developer</div>
+          </div>
+        </div>
+      </article>
+
+      <article class="quote reveal delay-1">
+        <span class="quote-mark" aria-hidden="true">"</span>
+        <p class="quote-text">철학이 이렇게 체계적으로 정리될 수 있다니 놀랍습니다. 3개 분야로 나눠서 순서대로 읽으니 처음으로 철학이 이해되기 시작했어요.</p>
+        <div class="quote-attr">
+          <div class="quote-avatar">이</div>
+          <div>
+            <div class="quote-name">이현우</div>
+            <div class="quote-role">Graduate Student</div>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FINAL CTA ============ -->
+<section class="cta-section" id="cta" aria-labelledby="cta-title">
+  <div class="container">
+    <div class="cta-frame reveal">
+      <div class="eyebrow" style="justify-content:center;display:flex">Begin Here</div>
+      <h2 id="cta-title">당신의 첫 번째 <em>독서 지도</em>를<br/>지금 만들어보세요</h2>
+
+      <form class="search-form" onsubmit="return submitKeyword(event,'cta')">
+        <input class="search-input" id="ctaInput" type="text" placeholder="키워드를 입력하세요" aria-label="키워드 입력"/>
+        <button class="search-btn" type="submit">
+          시작하기
+          <span class="arr" aria-hidden="true">→</span>
+        </button>
+      </form>
+
+      <div class="cta-badges">
+        <span>
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 7 L6 11 L12 3"/></svg>
+          무료로 시작
+        </span>
+        <span>
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 7 L6 11 L12 3"/></svg>
+          가입 불필요
+        </span>
+        <span>
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 7 L6 11 L12 3"/></svg>
+          30초 안에 완성
+        </span>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- ============ FOOTER ============ -->
+<footer>
+  <div class="container footer-inner">
+    <div class="footer-brand">
+      <div class="logo">
+        <span class="logo-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 28 28" fill="none">
+            <circle cx="14" cy="14" r="12" stroke="currentColor" stroke-width="1.2"/>
+            <path d="M14 4 L16.2 14 L14 24 L11.8 14 Z" fill="currentColor"/>
+            <circle cx="14" cy="14" r="1.5" fill="#0a0a0a"/>
+          </svg>
+        </span>
+        <span class="logo-word">Book<em>Map</em></span>
+      </div>
+      <div class="footer-tag">읽는 방향을 설계합니다</div>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
+      <div class="footer-links">
+        <a href="#">서비스 소개</a>
+        <a href="#">개인정보처리방침</a>
+        <a href="#">문의</a>
+      </div>
+      <div class="footer-copy">© 2025 BookMap. All rights reserved.</div>
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 8 L7 13 L14 3"/></svg>
+  <span id="toastMsg">베타 대기 명단에 등록되었습니다</span>
+</div>
+
+<script>
+  // Navbar scrolled state
+  const topbar = document.getElementById('topbar');
+  const onScroll = () => {
+    if(window.scrollY > 24) topbar.classList.add('scrolled');
+    else topbar.classList.remove('scrolled');
+  };
+  window.addEventListener('scroll', onScroll, { passive:true });
+  onScroll();
+
+  // Intersection reveals
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if(e.isIntersecting){
+        e.target.classList.add('in');
+        // Trigger counter
+        if(e.target.classList.contains('stat')){
+          e.target.querySelectorAll('.counter').forEach(animateCounter);
+        }
+        if(e.target.id === 'demoFrame'){
+          // ensure svg paths are layout-correct after fonts load
+          setTimeout(syncDemoPaths, 50);
+        }
+        io.unobserve(e.target);
+      }
+    });
+  }, { threshold:.15, rootMargin:"0px 0px -80px 0px" });
+
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+  // Counter animation
+  function animateCounter(el){
+    if(el.dataset.done) return;
+    el.dataset.done = '1';
+    const target = parseFloat(el.dataset.target);
+    const decimals = parseInt(el.dataset.decimals || '0', 10);
+    const suffix = el.dataset.suffix || '';
+    const duration = 1800;
+    const start = performance.now();
+    const ease = t => 1 - Math.pow(1 - t, 3);
+    function tick(now){
+      const t = Math.min(1, (now - start)/duration);
+      const v = target * ease(t);
+      el.textContent = formatNum(v, decimals) + (t === 1 ? suffix : '');
+      if(t < 1) requestAnimationFrame(tick);
+      else el.textContent = formatNum(target, decimals) + suffix;
+    }
+    requestAnimationFrame(tick);
+  }
+  function formatNum(v, decimals){
+    if(decimals > 0) return v.toFixed(decimals);
+    return Math.floor(v).toLocaleString('en-US');
+  }
+
+  // Demo SVG path positioning — recompute based on actual DOM layout for accuracy
+  function syncDemoPaths(){
+    const frame = document.getElementById('demoFrame');
+    if(!frame) return;
+    const canvas = frame.querySelector('.demo-canvas');
+    const svg = frame.querySelector('.demo-svg-layer');
+    const root = frame.querySelector('.root-pill');
+    const branches = frame.querySelectorAll('.branch');
+    if(!canvas || !svg || !root || branches.length < 3) return;
+
+    const cRect = canvas.getBoundingClientRect();
+    const rRect = root.getBoundingClientRect();
+    const rootX = rRect.left - cRect.left + rRect.width/2;
+    const rootY = rRect.bottom - cRect.top;
+
+    // Set viewBox to actual size
+    svg.setAttribute('viewBox', `0 0 ${cRect.width} ${cRect.height}`);
+
+    const paths = svg.querySelectorAll('path');
+    branches.forEach((b, i) => {
+      const bRect = b.getBoundingClientRect();
+      const bx = bRect.left - cRect.left + bRect.width/2;
+      const by = bRect.top - cRect.top;
+      const midY = (rootY + by) / 2;
+      const d = `M ${rootX} ${rootY} C ${rootX} ${midY}, ${bx} ${midY}, ${bx} ${by}`;
+      paths[i].setAttribute('d', d);
+      // recompute length for accurate dash
+      const len = paths[i].getTotalLength();
+      paths[i].style.strokeDasharray = '6 5';
+      paths[i].style.strokeDashoffset = paths[i].classList.contains('drawn') ? '0' : len;
+    });
+  }
+  window.addEventListener('resize', () => {
+    syncDemoPaths();
+    // reset stroke-dashoffset to drawn state after resize if already in view
+    const frame = document.getElementById('demoFrame');
+    if(frame && frame.classList.contains('in')){
+      frame.querySelectorAll('.demo-svg-layer path').forEach(p => {
+        p.style.strokeDashoffset = '0';
+      });
+    }
+  });
+  // initial sync after fonts/layout settle
+  window.addEventListener('load', () => setTimeout(syncDemoPaths, 100));
+
+  // Chip → input
+  document.querySelectorAll('.chip').forEach(c => {
+    c.addEventListener('click', () => {
+      const v = c.dataset.chip;
+      const input = document.getElementById('heroInput');
+      input.value = v;
+      input.focus();
+      input.scrollIntoView({block:'center', behavior:'smooth'}); // safer than el.scrollIntoView on root
+    });
+  });
+  // (Note: scrollIntoView on inputs is fine — guideline warns against using it to scroll the whole app/page.)
+
+  // Form submit → toast
+  function submitKeyword(e, src){
+    e.preventDefault();
+    const input = src === 'hero' ? document.getElementById('heroInput') : document.getElementById('ctaInput');
+    const v = (input.value || '').trim();
+    const toast = document.getElementById('toast');
+    const msg = document.getElementById('toastMsg');
+    if(!v){
+      msg.textContent = '키워드를 입력해주세요';
+    } else {
+      msg.textContent = `"${v}" 베타 대기 명단에 등록되었습니다`;
+      input.value = '';
+    }
+    toast.classList.add('show');
+    clearTimeout(window.__t);
+    window.__t = setTimeout(() => toast.classList.remove('show'), 2600);
+    return false;
+  }
+  window.submitKeyword = submitKeyword;
+</script>
+</body>
+</html>
