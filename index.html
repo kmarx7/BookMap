@@ -63,6 +63,13 @@
   @keyframes slowSpin{to{transform:rotate(360deg)}}
   .logo-word{font-family:var(--serif-en);font-size:22px;font-weight:500;letter-spacing:.01em}
   .logo-word em{font-style:italic;color:var(--accent);font-weight:400}
+  .nav-wish{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted);display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border:1px solid var(--line-strong);border-radius:999px;transition:color .2s,border-color .2s,background .2s;position:relative;}
+  .nav-wish:hover{color:var(--accent);border-color:var(--accent);background:var(--accent-dim)}
+  .nav-wish-count{background:#e07070;color:#fff;font-size:9px;font-weight:700;min-width:16px;height:16px;border-radius:8px;display:grid;place-items:center;padding:0 4px;position:absolute;top:-5px;right:-5px;}
+  .modal-wishlist{height:38px;padding:0 16px;border-radius:999px;font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;display:inline-flex;align-items:center;gap:7px;cursor:pointer;border:1px solid var(--line-strong);color:var(--text-muted);background:transparent;transition:all .2s;}
+  .modal-wishlist:hover,.modal-wishlist.active{border-color:#e07070;color:#e07070;background:rgba(224,112,112,.1)}
+  .modal-wishlist svg{transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
+  .modal-wishlist.active svg{transform:scale(1.2)}
   .nav-cta{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;padding:11px 18px;background:var(--accent);color:#0a0a0a;border-radius:999px;font-weight:500;display:inline-flex;align-items:center;gap:8px;transition:transform .25s ease, box-shadow .25s ease, background .25s ease;}
   .nav-cta:hover{transform:translateY(-1px);box-shadow:0 8px 32px -8px var(--accent-glow);background:#d9b85c}
   .nav-cta .arr{transition:transform .25s ease}
@@ -493,7 +500,14 @@
       </span>
       <span class="logo-word">Book<em>Map</em></span>
     </a>
-    <a href="#cta" class="nav-cta">베타 신청하기 <span class="arr" aria-hidden="true">→</span></a>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <a href="/wishlist.html" class="nav-wish" id="navWish" aria-label="내 찜 목록">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13.5 C8 13.5 2 9.5 2 5.5 A3 3 0 0 1 8 4.5 A3 3 0 0 1 14 5.5 C14 9.5 8 13.5 8 13.5Z"/></svg>
+        찜 목록
+        <span class="nav-wish-count" id="navWishCount" style="display:none"></span>
+      </a>
+      <a href="#cta" class="nav-cta">베타 신청하기 <span class="arr" aria-hidden="true">→</span></a>
+    </div>
   </div>
 </nav>
 
@@ -784,6 +798,10 @@
           <p class="modal-desc" id="modalDesc"></p>
         </div>
         <div class="modal-actions">
+          <button class="modal-wishlist" id="modalWishlist">
+            <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 11 C6.5 11 1.5 7.5 1.5 4.5 A2.5 2.5 0 0 1 6.5 3.5 A2.5 2.5 0 0 1 11.5 4.5 C11.5 7.5 6.5 11 6.5 11Z"/></svg>
+            찜하기
+          </button>
           <a class="modal-link" id="modalKyobo" href="#" target="_blank" rel="noopener"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 6 H10M7 3 L10 6 L7 9"/></svg>교보문고</a>
           <a class="modal-link" id="modalNaver" href="#" target="_blank" rel="noopener"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 6 H10M7 3 L10 6 L7 9"/></svg>네이버 책</a>
         </div>
@@ -904,6 +922,7 @@
     document.getElementById('modalCover').classList.remove('loaded');
     document.getElementById('modalKyobo').href = `https://search.kyobobook.co.kr/search?keyword=${q}`;
     document.getElementById('modalNaver').href = `https://search.shopping.naver.com/book/search?query=${q}`;
+    updateWishBtn(title);
     modalOverlay.classList.add('open');
     document.body.style.overflow = 'hidden';
 
@@ -993,6 +1012,45 @@
     });
   }
   setupAutocomplete(document.getElementById('heroInput'), document.getElementById('heroAC'));
+
+  // ====== 찜하기 ======
+  const WISH_KEY = 'bm_wishlist';
+  function getWishlist()      { try { return JSON.parse(localStorage.getItem(WISH_KEY) || '[]'); } catch { return []; } }
+  function saveWishlistData(l){ localStorage.setItem(WISH_KEY, JSON.stringify(l)); }
+  function isWished(title)    { return getWishlist().some(b => b.title === title); }
+  function toggleWish(book) {
+    let list = getWishlist();
+    const idx = list.findIndex(b => b.title === book.title);
+    if (idx >= 0) list.splice(idx, 1); else list.push(book);
+    saveWishlistData(list);
+    updateNavWishBadge();
+    return idx < 0;
+  }
+  function updateNavWishBadge() {
+    const cnt  = getWishlist().length;
+    const el   = document.getElementById('navWishCount');
+    if (!el) return;
+    el.textContent = cnt;
+    el.style.display = cnt > 0 ? 'grid' : 'none';
+  }
+  function updateWishBtn(title) {
+    const btn    = document.getElementById('modalWishlist');
+    if (!btn) return;
+    const wished = isWished(title);
+    btn.classList.toggle('active', wished);
+    btn.innerHTML = wished
+      ? '<svg width="13" height="13" viewBox="0 0 13 13" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 11 C6.5 11 1.5 7.5 1.5 4.5 A2.5 2.5 0 0 1 6.5 3.5 A2.5 2.5 0 0 1 11.5 4.5 C11.5 7.5 6.5 11 6.5 11Z"/></svg> 찜함'
+      : '<svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 11 C6.5 11 1.5 7.5 1.5 4.5 A2.5 2.5 0 0 1 6.5 3.5 A2.5 2.5 0 0 1 11.5 4.5 C11.5 7.5 6.5 11 6.5 11Z"/></svg> 찜하기';
+  }
+  document.getElementById('modalWishlist').addEventListener('click', () => {
+    const title  = document.getElementById('modalTitle').textContent;
+    const author = document.getElementById('modalAuthor').textContent;
+    const genre  = document.getElementById('modalGenre').textContent;
+    const added  = toggleWish({ title, author, genre });
+    updateWishBtn(title);
+    showToast(added ? `"${title}" 찜 목록에 추가됐습니다` : `"${title}" 찜 목록에서 제거됐습니다`);
+  });
+  updateNavWishBadge(); // 페이지 로드 시 배지 초기화
 
   // ====== Claude API — Generate Map ======
   const ANGLES_A = [135, 90, 45];
