@@ -63,6 +63,8 @@
   @keyframes slowSpin{to{transform:rotate(360deg)}}
   .logo-word{font-family:var(--serif-en);font-size:22px;font-weight:500;letter-spacing:.01em}
   .logo-word em{font-style:italic;color:var(--accent);font-weight:400}
+  .nav-hist{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted);display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border:1px solid var(--line-strong);border-radius:999px;transition:color .2s,border-color .2s,background .2s;}
+  .nav-hist:hover{color:var(--accent);border-color:var(--accent);background:var(--accent-dim)}
   .nav-cta{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;padding:11px 18px;background:var(--accent);color:#0a0a0a;border-radius:999px;font-weight:500;display:inline-flex;align-items:center;gap:8px;transition:transform .25s ease, box-shadow .25s ease, background .25s ease;}
   .nav-cta:hover{transform:translateY(-1px);box-shadow:0 8px 32px -8px var(--accent-glow);background:#d9b85c}
   .nav-cta .arr{transition:transform .25s ease}
@@ -493,7 +495,13 @@
       </span>
       <span class="logo-word">Book<em>Map</em></span>
     </a>
-    <a href="#cta" class="nav-cta">베타 신청하기 <span class="arr" aria-hidden="true">→</span></a>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <a href="/history.html" class="nav-hist" aria-label="내 지도 히스토리">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="7" cy="7" r="5.5"/><path d="M7 4V7L9 9"/></svg>
+        히스토리
+      </a>
+      <a href="#cta" class="nav-cta">베타 신청하기 <span class="arr" aria-hidden="true">→</span></a>
+    </div>
   </div>
 </nav>
 
@@ -994,6 +1002,17 @@
   }
   setupAutocomplete(document.getElementById('heroInput'), document.getElementById('heroAC'));
 
+  // ====== 지도 히스토리 ======
+  const HIST_KEY = 'bm_history';
+  const MAX_HIST = 50;
+  function getMapHistory()    { try { return JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); } catch { return []; } }
+  function saveMapHistory(keyword, data, mapId) {
+    let hist = getMapHistory();
+    hist = hist.filter(h => h.keyword !== keyword); // 동일 키워드 중복 제거
+    hist.unshift({ keyword, data, mapId: mapId || null, savedAt: new Date().toISOString() });
+    localStorage.setItem(HIST_KEY, JSON.stringify(hist.slice(0, MAX_HIST)));
+  }
+
   // ====== Claude API — Generate Map ======
   const ANGLES_A = [135, 90, 45];
   const ANGLES_B = [180, 225, 270, 315, 0];
@@ -1091,6 +1110,8 @@
         if (history.replaceState) history.replaceState({}, '', '?id=' + currentMapId);
       }
 
+      // 히스토리 저장
+      saveMapHistory(keyword, data, currentMapId);
       renderMapData(keyword, data);
     } catch (err) {
       loading.innerHTML = `<span style="color:var(--text-muted)">${err.message}</span>`;

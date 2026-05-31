@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>내 지도 히스토리 — BookMap</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap"/>
+<style>
+  :root{
+    --bg-primary:#0a0a0a;--bg-secondary:#111110;--bg-card:#141210;--bg-card-2:#191614;
+    --text-primary:#e8e0d0;--text-muted:#8a7f72;--text-dim:#5c544a;
+    --accent:#c9a84c;--accent-dim:rgba(201,168,76,.15);--accent-glow:rgba(201,168,76,.4);
+    --line:rgba(232,224,208,.08);--line-strong:rgba(232,224,208,.16);
+    --serif-ko:"Noto Serif KR",serif;--serif-en:"Playfair Display",serif;--sans:"DM Sans",sans-serif;--mono:"DM Mono",monospace;
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg-primary);color:var(--text-primary);font-family:var(--sans);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased;}
+  a{color:inherit;text-decoration:none}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  .container{max-width:1240px;margin:0 auto;padding:0 32px;}
+  @media(max-width:767px){.container{padding:0 20px}}
+
+  /* ── Nav ── */
+  nav{position:sticky;top:0;z-index:100;background:rgba(10,10,10,.85);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding:16px 0;}
+  .nav-inner{display:flex;align-items:center;justify-content:space-between;}
+  .logo{display:flex;align-items:center;gap:10px}
+  .logo-mark{width:28px;height:28px;color:var(--accent)}
+  .logo-word{font-family:var(--serif-en);font-size:20px;font-weight:500}
+  .logo-word em{font-style:italic;color:var(--accent);font-weight:400}
+  .nav-back{font-family:var(--mono);font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-muted);display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border:1px solid var(--line-strong);border-radius:999px;transition:color .2s,border-color .2s,background .2s;}
+  .nav-back:hover{color:var(--accent);border-color:var(--accent);background:var(--accent-dim)}
+
+  /* ── Hero ── */
+  .hs-hero{padding:80px 0 56px;border-bottom:1px dashed rgba(201,168,76,.2);}
+  .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--accent);display:inline-flex;align-items:center;gap:10px;margin-bottom:20px;}
+  .eyebrow::before{content:"";width:24px;height:1px;background:var(--accent);}
+  .hs-title{font-family:var(--serif-ko);font-weight:500;font-size:clamp(32px,4vw,52px);line-height:1.2;margin:0 0 14px;letter-spacing:-.01em;}
+  .hs-title em{font-family:var(--serif-en);font-weight:400;color:var(--accent);font-style:italic;}
+  .hs-meta{font-family:var(--mono);font-size:13px;color:var(--text-muted);letter-spacing:.08em;}
+  .hs-meta b{color:var(--text-primary);font-weight:600;}
+
+  /* ── Body ── */
+  .hs-body{padding:48px 0 100px;}
+
+  /* ── Sort bar ── */
+  .sort-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:36px;flex-wrap:wrap;gap:12px;}
+  .sort-bar-left{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-dim);}
+  .sort-btns{display:flex;gap:8px;}
+  .sort-btn{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:6px 12px;border:1px solid var(--line-strong);border-radius:999px;color:var(--text-muted);background:transparent;transition:color .2s,border-color .2s,background .2s;cursor:pointer;}
+  .sort-btn.active{color:var(--accent);border-color:var(--accent);background:var(--accent-dim)}
+  .clear-btn{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:6px 12px;border:1px solid rgba(224,112,112,.3);border-radius:999px;color:rgba(224,112,112,.6);background:transparent;transition:color .2s,border-color .2s,background .2s;cursor:pointer;}
+  .clear-btn:hover{color:#e07070;border-color:#e07070;background:rgba(224,112,112,.1)}
+
+  /* ── Map grid ── */
+  .map-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px;}
+  @media(max-width:639px){.map-grid{grid-template-columns:1fr;}}
+
+  /* ── Map card ── */
+  .map-card{background:var(--bg-card);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:6px;padding:24px 22px 20px;position:relative;transition:transform .25s,border-color .25s,background .25s;cursor:pointer;}
+  .map-card:hover{transform:translateY(-3px);background:var(--bg-card-2);border-color:var(--line-strong);}
+  .map-card-date{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-dim);margin-bottom:10px;}
+  .map-card-keyword{font-family:var(--serif-ko);font-size:20px;font-weight:500;color:var(--text-primary);margin-bottom:12px;line-height:1.2;}
+  .map-card-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px;}
+  .map-tag{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;padding:3px 9px;border:1px solid var(--line-strong);border-radius:2px;color:var(--text-dim);}
+  .map-tag.depth{border-color:rgba(90,147,184,.4);color:#5a93b8;}
+  .map-card-footer{display:flex;align-items:center;justify-content:space-between;}
+  .map-card-open{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);display:inline-flex;align-items:center;gap:5px;}
+  .map-card-del{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:var(--text-dim);transition:color .2s,background .2s;cursor:pointer;}
+  .map-card-del:hover{color:#e07070;background:rgba(224,112,112,.1)}
+
+  /* ── Empty ── */
+  .empty-state{display:none;text-align:center;padding:100px 20px;}
+  .empty-state.show{display:block;}
+  .empty-icon{font-size:52px;margin-bottom:20px;opacity:.35;line-height:1;}
+  .empty-title{font-family:var(--serif-ko);font-size:24px;font-weight:500;margin:0 0 12px;}
+  .empty-sub{color:var(--text-muted);font-size:15px;margin:0 0 28px;}
+  .empty-cta{display:inline-flex;align-items:center;gap:8px;padding:13px 26px;background:var(--accent);color:#0a0a0a;border-radius:999px;font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:500;transition:transform .25s,background .25s;}
+  .empty-cta:hover{transform:translateY(-2px);background:#d9b85c;}
+
+  /* ── Toast ── */
+  .toast{position:fixed;left:50%;bottom:32px;transform:translateX(-50%) translateY(20px);background:var(--bg-card);border:1px solid var(--accent);color:var(--text-primary);padding:14px 22px;border-radius:999px;font-size:14px;box-shadow:0 20px 60px -10px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;z-index:300;display:inline-flex;align-items:center;gap:10px;}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* Confirm dialog */
+  .confirm-overlay{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.6);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .25s;}
+  .confirm-overlay.open{opacity:1;pointer-events:all}
+  .confirm-box{background:var(--bg-card);border:1px solid var(--line-strong);border-radius:8px;padding:32px 28px;max-width:380px;width:100%;text-align:center;}
+  .confirm-title{font-family:var(--serif-ko);font-size:18px;font-weight:500;margin:0 0 10px;}
+  .confirm-sub{color:var(--text-muted);font-size:14px;margin:0 0 24px;}
+  .confirm-actions{display:flex;gap:10px;justify-content:center;}
+  .confirm-ok{padding:10px 22px;background:#e07070;color:#fff;border-radius:999px;font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;border:none;transition:background .2s;}
+  .confirm-ok:hover{background:#c95a5a}
+  .confirm-cancel{padding:10px 22px;border:1px solid var(--line-strong);border-radius:999px;font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted);cursor:pointer;background:transparent;transition:border-color .2s,color .2s;}
+  .confirm-cancel:hover{border-color:var(--text-muted);color:var(--text-primary)}
+
+  .grid-overlay{position:fixed;inset:0;pointer-events:none;z-index:0;background-image:linear-gradient(rgba(232,224,208,.018) 1px,transparent 1px),linear-gradient(90deg,rgba(232,224,208,.018) 1px,transparent 1px);background-size:80px 80px;mask-image:radial-gradient(ellipse 90% 80% at 50% 30%,black 30%,transparent 80%);}
+</style>
+</head>
+<body>
+
+<div class="grid-overlay" aria-hidden="true"></div>
+
+<nav>
+  <div class="container nav-inner">
+    <a href="/" class="logo">
+      <span class="logo-mark" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+          <circle cx="14" cy="14" r="12" stroke="currentColor" stroke-width="1.2"/>
+          <circle cx="14" cy="14" r="8.5" stroke="currentColor" stroke-width=".5" stroke-dasharray="2 2"/>
+          <path d="M14 4 L16.2 14 L14 24 L11.8 14 Z" fill="currentColor"/>
+          <path d="M4 14 L14 11.8 L24 14 L14 16.2 Z" fill="currentColor" opacity=".5"/>
+          <circle cx="14" cy="14" r="1.5" fill="#0a0a0a"/>
+        </svg>
+      </span>
+      <span class="logo-word">Book<em>Map</em></span>
+    </a>
+    <a href="/" class="nav-back">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 2 L4 6 L8 10"/></svg>
+      지도 만들기
+    </a>
+  </div>
+</nav>
+
+<main style="position:relative;z-index:1">
+  <section class="hs-hero">
+    <div class="container">
+      <div class="eyebrow">My Atlas</div>
+      <h1 class="hs-title">내 <em>지도 히스토리</em></h1>
+      <p class="hs-meta">생성한 지도 <b id="historyCount">0</b>개</p>
+    </div>
+  </section>
+
+  <section class="hs-body">
+    <div class="container">
+      <div class="sort-bar">
+        <div class="sort-bar-left">총 <span id="visibleCount">0</span>개</div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <div class="sort-btns">
+            <button class="sort-btn active" data-sort="newest">최신순</button>
+            <button class="sort-btn" data-sort="oldest">오래된순</button>
+          </div>
+          <button class="clear-btn" id="clearAllBtn">전체 삭제</button>
+        </div>
+      </div>
+      <div class="map-grid" id="mapGrid"></div>
+      <div class="empty-state" id="emptyState">
+        <div class="empty-icon">🗺</div>
+        <h2 class="empty-title">아직 생성한 지도가 없습니다</h2>
+        <p class="empty-sub">키워드를 입력해서 첫 번째 독서 지도를 만들어보세요.</p>
+        <a href="/" class="empty-cta">지도 만들러 가기 →</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Confirm dialog -->
+<div class="confirm-overlay" id="confirmOverlay">
+  <div class="confirm-box">
+    <h3 class="confirm-title" id="confirmTitle">삭제하시겠습니까?</h3>
+    <p class="confirm-sub" id="confirmSub">이 지도를 히스토리에서 제거합니다.</p>
+    <div class="confirm-actions">
+      <button class="confirm-cancel" id="confirmCancel">취소</button>
+      <button class="confirm-ok" id="confirmOk">삭제</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status">
+  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 7 L6 11 L12 3"/></svg>
+  <span id="toastMsg"></span>
+</div>
+
+<script>
+const HIST_KEY = 'bm_history';
+function getHistory()     { try { return JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); } catch { return []; } }
+function saveHistory(lst) { localStorage.setItem(HIST_KEY, JSON.stringify(lst)); }
+
+function showToast(msg) {
+  document.getElementById('toastMsg').textContent = msg;
+  const t = document.getElementById('toast');
+  t.classList.add('show');
+  clearTimeout(window.__t);
+  window.__t = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+let currentSort = 'newest';
+let confirmCb = null;
+
+function openConfirm(title, sub, cb) {
+  document.getElementById('confirmTitle').textContent = title;
+  document.getElementById('confirmSub').textContent   = sub;
+  confirmCb = cb;
+  document.getElementById('confirmOverlay').classList.add('open');
+}
+document.getElementById('confirmCancel').addEventListener('click', () => {
+  document.getElementById('confirmOverlay').classList.remove('open');
+  confirmCb = null;
+});
+document.getElementById('confirmOk').addEventListener('click', () => {
+  document.getElementById('confirmOverlay').classList.remove('open');
+  if (confirmCb) { confirmCb(); confirmCb = null; }
+});
+
+function formatDate(iso) {
+  const d = new Date(iso);
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function createCard(entry) {
+  const card = document.createElement('article');
+  card.className = 'map-card';
+
+  const depthLabels = (entry.data && entry.data.depth || []).map(d => d.label).join(', ');
+  const genreLabels = (entry.data && entry.data.expansion || []).map(e => e.label);
+  const totalBooks  = (entry.data && entry.data.depth || []).reduce((s, d) => s + (d.books||[]).length, 0)
+                    + (entry.data && entry.data.expansion || []).length;
+
+  card.innerHTML = `
+    <div class="map-card-date">${formatDate(entry.savedAt)}</div>
+    <div class="map-card-keyword">${entry.keyword}</div>
+    <div class="map-card-tags">
+      <span class="map-tag depth">${(entry.data&&entry.data.depth||[]).length} 전문 분야</span>
+      <span class="map-tag">${genreLabels.length} 장르 확장</span>
+      <span class="map-tag">${totalBooks} Books</span>
+    </div>
+    <div class="map-card-footer">
+      <span class="map-card-open">지도 열기 <svg width="11" height="11" viewBox="0 0 11 11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M1 5.5H10M7 2.5L10 5.5 7 8.5"/></svg></span>
+      <button class="map-card-del" aria-label="삭제">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 3H10M4.5 3V2H7.5V3M5 5.5V9M7 5.5V9M2.5 3L3 10H9L9.5 3"/></svg>
+      </button>
+    </div>`;
+
+  // 지도 열기
+  card.addEventListener('click', e => {
+    if (e.target.closest('.map-card-del')) return;
+    if (entry.mapId) {
+      window.location.href = `/?id=${entry.mapId}`;
+    } else {
+      window.location.href = `/?keyword=${encodeURIComponent(entry.keyword)}`;
+    }
+  });
+
+  // 삭제
+  card.querySelector('.map-card-del').addEventListener('click', e => {
+    e.stopPropagation();
+    openConfirm(`"${entry.keyword}" 삭제`, '이 지도를 히스토리에서 제거합니다.', () => {
+      let hist = getHistory();
+      hist = hist.filter(h => h.savedAt !== entry.savedAt);
+      saveHistory(hist);
+      showToast(`"${entry.keyword}" 지도가 삭제됐습니다`);
+      renderAll();
+    });
+  });
+
+  return card;
+}
+
+function renderAll() {
+  let hist = getHistory();
+  if (currentSort === 'newest') hist = [...hist].sort((a,b) => new Date(b.savedAt)-new Date(a.savedAt));
+  else                          hist = [...hist].sort((a,b) => new Date(a.savedAt)-new Date(b.savedAt));
+
+  document.getElementById('historyCount').textContent = hist.length;
+  document.getElementById('visibleCount').textContent  = hist.length;
+
+  const grid  = document.getElementById('mapGrid');
+  const empty = document.getElementById('emptyState');
+  grid.innerHTML = '';
+
+  if (hist.length === 0) { empty.classList.add('show'); return; }
+  empty.classList.remove('show');
+  hist.forEach(e => grid.appendChild(createCard(e)));
+}
+
+// Sort buttons
+document.querySelectorAll('.sort-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    currentSort = btn.dataset.sort;
+    document.querySelectorAll('.sort-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderAll();
+  });
+});
+
+// Clear all
+document.getElementById('clearAllBtn').addEventListener('click', () => {
+  const cnt = getHistory().length;
+  if (!cnt) return;
+  openConfirm('전체 히스토리 삭제', `${cnt}개의 지도를 모두 삭제합니다. 되돌릴 수 없습니다.`, () => {
+    saveHistory([]);
+    showToast('히스토리가 모두 삭제됐습니다');
+    renderAll();
+  });
+});
+
+renderAll();
+</script>
+</body>
+</html>
