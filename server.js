@@ -123,6 +123,49 @@ app.get('/api/map/:id', (req, res) => {
   res.json({ ok: true, keyword: entry.keyword, data: entry.data, createdAt: entry.createdAt });
 });
 
+// 연관 키워드 추천
+app.post('/api/related-keywords', async (req, res) => {
+  const { keyword } = req.body;
+  if (!keyword) return res.status(400).json({ error: '키워드가 필요합니다' });
+
+  const prompt = `독서 큐레이터로서 "${keyword.trim()}"와 지적으로 연관된 탐구 키워드 5개를 추천해주세요.
+각 키워드는 "${keyword}"를 읽은 사람이 자연스럽게 다음에 탐구할 만한 주제여야 합니다.
+반드시 아래 JSON 형식으로만 응답하세요. JSON 외 텍스트는 절대 포함하지 마세요.
+
+{"keywords": [
+  {"keyword": "키워드1", "reason": "한 줄 이유(20자 이내)"},
+  {"keyword": "키워드2", "reason": "한 줄 이유(20자 이내)"},
+  {"keyword": "키워드3", "reason": "한 줄 이유(20자 이내)"},
+  {"keyword": "키워드4", "reason": "한 줄 이유(20자 이내)"},
+  {"keyword": "키워드5", "reason": "한 줄 이유(20자 이내)"}
+]}`;
+
+  try {
+    const MODELS = ['moonshotai/kimi-k2.6:free', 'google/gemma-4-31b-it:free', 'nvidia/nemotron-3-super-120b-a12b:free'];
+    let completion, lastErr;
+    for (const model of MODELS) {
+      try {
+        completion = await client.chat.completions.create({
+          model, max_tokens: 512,
+          messages: [
+            { role: 'system', content: '당신은 독서 큐레이터입니다. 요청한 JSON 형식으로만 응답합니다.' },
+            { role: 'user', content: prompt }
+          ]
+        });
+        break;
+      } catch (e) { lastErr = e; }
+    }
+    if (!completion) throw lastErr;
+    const text  = completion.choices[0].message.content.trim();
+    const match = text.match(/\{[\s\S]*\}/);
+    if (!match) throw new Error('JSON not found');
+    res.json({ ok: true, data: JSON.parse(match[0]) });
+  } catch (err) {
+    console.error('Related keywords error:', err.message);
+    res.status(500).json({ error: '추천에 실패했습니다' });
+  }
+});
+
 app.post('/api/generate-map', async (req, res) => {
   const { keyword } = req.body;
   if (!keyword || !keyword.trim())
