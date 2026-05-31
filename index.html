@@ -202,6 +202,50 @@
     .radial--demo .rn-B .rn-author{font-size:9px}
   }
 
+  /* ===== MOBILE: 데모 섹션 가로 스크롤 ===== */
+  @media (max-width:639px){
+    .demo-radial-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;padding:0;margin:24px 0 16px;cursor:grab;}
+    .demo-radial-wrap:active{cursor:grabbing;}
+    .demo-radial-wrap .radial{min-width:720px;height:480px;aspect-ratio:unset;}
+    .demo-scroll-hint{display:flex}
+  }
+  @media (min-width:640px){
+    .demo-scroll-hint{display:none}
+  }
+  .demo-scroll-hint{align-items:center;justify-content:center;gap:8px;font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--text-dim);padding:8px 0 0;}
+  .demo-scroll-hint svg{animation:scrollX 1.8s ease-in-out infinite;}
+  @keyframes scrollX{0%,100%{transform:translateX(-4px);opacity:.4}50%{transform:translateX(4px);opacity:1}}
+
+  /* ===== MOBILE: 생성된 지도 카드 리스트 ===== */
+  .map-list{display:none;padding:20px 20px 8px;}
+  @media (max-width:639px){
+    .map-radial-wrap{display:none!important;}
+    .map-list{display:block;}
+  }
+  .map-list-section{margin-bottom:20px;}
+  .map-list-label{font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--accent);margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+  .map-list-label::before{content:"";width:18px;height:1px;background:var(--accent);}
+  .map-list-card{background:var(--bg-card-2);border:1px solid var(--line);border-top:2px solid var(--node-a);border-radius:6px;padding:14px 16px;margin-bottom:10px;}
+  .map-list-card.g-novel{border-top-color:var(--g-novel)}
+  .map-list-card.g-essay{border-top-color:var(--g-essay)}
+  .map-list-card.g-human{border-top-color:var(--g-human)}
+  .map-list-card.g-social{border-top-color:var(--g-social)}
+  .map-list-card.g-phil{border-top-color:var(--g-phil)}
+  .map-list-meta{font-family:var(--mono);font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--node-a);margin-bottom:5px;}
+  .map-list-card.g-novel .map-list-meta{color:var(--g-novel)}
+  .map-list-card.g-essay .map-list-meta{color:var(--g-essay)}
+  .map-list-card.g-human .map-list-meta{color:var(--g-human)}
+  .map-list-card.g-social .map-list-meta{color:var(--g-social)}
+  .map-list-card.g-phil .map-list-meta{color:var(--g-phil)}
+  .map-list-title{font-family:var(--serif-ko);font-size:15px;font-weight:500;margin-bottom:10px;color:var(--text-primary);}
+  .map-list-books{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:0;}
+  .map-list-books li{display:flex;align-items:center;gap:10px;font-family:var(--serif-ko);font-size:13px;color:var(--text-muted);padding:7px 0;border-bottom:1px solid var(--line);cursor:pointer;transition:color .15s;}
+  .map-list-books li:last-child{border-bottom:none;}
+  .map-list-books li:active{color:var(--text-primary);}
+  .map-list-num{font-family:var(--mono);font-size:9px;color:var(--node-a);min-width:18px;}
+  .map-list-book-row{font-family:var(--serif-ko);font-size:14px;color:var(--text-primary);margin-bottom:3px;cursor:pointer;}
+  .map-list-author{font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:var(--text-dim);}
+
   /* Reveal-on-scroll */
   .reveal{opacity:0;transform:translateY(36px);transition:opacity .9s cubic-bezier(.2,.7,.2,1), transform .9s cubic-bezier(.2,.7,.2,1)}
   .reveal.in{opacity:1;transform:translateY(0)}
@@ -372,16 +416,24 @@
   /* ===== FEATURE: Book modal ===== */
   .modal-overlay{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .3s ease;}
   .modal-overlay.open{opacity:1;pointer-events:all}
-  .modal{background:var(--bg-card);border:1px solid var(--line-strong);border-top:2px solid var(--accent);border-radius:8px;padding:36px 32px 32px;max-width:480px;width:100%;position:relative;transform:translateY(24px) scale(.96);transition:transform .35s cubic-bezier(.34,1.56,.64,1);box-shadow:0 40px 80px -20px rgba(0,0,0,.8);}
+  .modal{background:var(--bg-card);border:1px solid var(--line-strong);border-top:2px solid var(--accent);border-radius:8px;padding:36px 32px 32px;max-width:520px;width:100%;position:relative;transform:translateY(24px) scale(.96);transition:transform .35s cubic-bezier(.34,1.56,.64,1);box-shadow:0 40px 80px -20px rgba(0,0,0,.8);}
   .modal-overlay.open .modal{transform:translateY(0) scale(1)}
   .modal-close{position:absolute;top:16px;right:16px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--text-dim);background:transparent;transition:color .2s,background .2s;cursor:pointer;}
   .modal-close:hover{color:var(--text-primary);background:rgba(255,255,255,.07)}
-  .modal-genre{font-family:var(--mono);font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--accent);margin-bottom:14px;}
-  .modal-title{font-family:var(--serif-ko);font-size:26px;font-weight:500;line-height:1.25;margin:0 0 8px;}
-  .modal-author{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-dim);margin-bottom:20px;}
-  .modal-desc{color:var(--text-muted);font-size:15px;line-height:1.7;margin-bottom:24px;border-left:2px solid var(--accent-dim);padding-left:16px;}
+  .modal-inner{display:flex;gap:20px;align-items:flex-start;}
+  .modal-cover{width:80px;flex-shrink:0;border-radius:4px;overflow:hidden;border:1px solid var(--line);display:none;}
+  .modal-cover img{width:100%;display:block;}
+  .modal-cover.loaded{display:block;}
+  .modal-body{flex:1;min-width:0;}
+  .modal-genre{font-family:var(--mono);font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--accent);margin-bottom:10px;}
+  .modal-title{font-family:var(--serif-ko);font-size:22px;font-weight:500;line-height:1.25;margin:0 0 6px;}
+  .modal-author{font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--text-dim);margin-bottom:4px;}
+  .modal-publisher{font-family:var(--mono);font-size:10px;letter-spacing:.08em;color:var(--text-dim);opacity:.7;margin-bottom:16px;}
+  .modal-desc{color:var(--text-muted);font-size:14px;line-height:1.72;margin-bottom:22px;border-left:2px solid var(--accent-dim);padding-left:14px;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;}
+  .modal-loading{color:var(--text-dim);font-family:var(--mono);font-size:12px;letter-spacing:.12em;padding:20px 0;display:flex;align-items:center;gap:10px;}
+  .modal-loading::before{content:"";width:14px;height:14px;border-radius:50%;border:1.5px solid var(--line-strong);border-top-color:var(--accent);animation:spin .8s linear infinite;flex-shrink:0;}
   .modal-actions{display:flex;gap:10px;flex-wrap:wrap}
-  .modal-link{padding:10px 18px;border-radius:999px;font-family:var(--mono);font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;display:inline-flex;align-items:center;gap:8px;transition:background .2s,border-color .2s,color .2s;border:1px solid var(--line-strong);color:var(--text-muted);}
+  .modal-link{padding:9px 16px;border-radius:999px;font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;display:inline-flex;align-items:center;gap:8px;transition:background .2s,border-color .2s,color .2s;border:1px solid var(--line-strong);color:var(--text-muted);}
   .modal-link:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-dim)}
 
   /* ===== FEATURE: Email form ===== */
@@ -512,6 +564,7 @@
           <div class="map-radial-wrap" id="mapRadialWrap" style="display:none">
             <div class="radial radial--demo" id="mapRadial"></div>
           </div>
+          <div class="map-list" id="mapList"></div>
         </div>
       </div>
 
@@ -574,6 +627,10 @@
       </div>
       <div class="demo-radial-wrap">
         <div class="radial radial--demo" id="demoRadial" role="img" aria-label="방사형 독서 지도 데모"></div>
+      </div>
+      <div class="demo-scroll-hint" aria-hidden="true">
+        <svg width="20" height="12" viewBox="0 0 20 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2 6 H18 M13 2 L18 6 L13 10"/></svg>
+        좌우로 스크롤
       </div>
       <div class="demo-legend">
         <span class="leg-a"><i></i>전문 깊이 · 3개 분야</span>
@@ -716,13 +773,21 @@
 <div class="modal-overlay" id="bookModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
   <div class="modal">
     <button class="modal-close" id="modalClose" aria-label="닫기"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 3 L13 13M13 3 L3 13"/></svg></button>
-    <div class="modal-genre" id="modalGenre"></div>
-    <h3 class="modal-title" id="modalTitle"></h3>
-    <div class="modal-author" id="modalAuthor"></div>
-    <p class="modal-desc" id="modalDesc"></p>
-    <div class="modal-actions">
-      <a class="modal-link" id="modalKyobo" href="#" target="_blank" rel="noopener"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 6 H10M7 3 L10 6 L7 9"/></svg>교보문고</a>
-      <a class="modal-link" id="modalNaver" href="#" target="_blank" rel="noopener"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 6 H10M7 3 L10 6 L7 9"/></svg>네이버 책</a>
+    <div class="modal-inner">
+      <div class="modal-cover" id="modalCover"><img id="modalCoverImg" src="" alt="표지"/></div>
+      <div class="modal-body">
+        <div class="modal-genre" id="modalGenre"></div>
+        <h3 class="modal-title" id="modalTitle"></h3>
+        <div class="modal-author" id="modalAuthor"></div>
+        <div class="modal-publisher" id="modalPublisher"></div>
+        <div id="modalDescWrap">
+          <p class="modal-desc" id="modalDesc"></p>
+        </div>
+        <div class="modal-actions">
+          <a class="modal-link" id="modalKyobo" href="#" target="_blank" rel="noopener"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 6 H10M7 3 L10 6 L7 9"/></svg>교보문고</a>
+          <a class="modal-link" id="modalNaver" href="#" target="_blank" rel="noopener"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 6 H10M7 3 L10 6 L7 9"/></svg>네이버 책</a>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -826,35 +891,42 @@
   });
 
   // ====== Book Modal ======
-  const BOOK_DB = {
-    '생각에 관한 생각': { author:'대니얼 카너먼', genre:'인지심리학', desc:'노벨경제학상 수상자 카너먼이 인간의 두 가지 사고 시스템을 해부하며 우리가 얼마나 비합리적인 결정을 내리는지 보여주는 행동경제학의 고전.' },
-    '넛지': { author:'리처드 탈러, 캐스 선스타인', genre:'행동경제학', desc:'강요 없이 사람들의 선택을 더 나은 방향으로 유도하는 "넛지" 개념을 소개. 선택 설계가 어떻게 개인과 사회를 바꾸는지 설득력 있게 제시.' },
-    '설득의 심리학': { author:'로버트 치알디니', genre:'인지심리학', desc:'상호성, 희소성, 권위, 사회적 증거 등 6가지 설득의 원칙을 심리학 실험으로 뒷받침한 스테디셀러.' },
-    '상식 밖의 경제학': { author:'댄 애리얼리', genre:'행동경제학', desc:'인간이 "상식적으로 예측 가능하게 비합리적"이라는 명제를 흥미로운 실험들로 증명한 행동경제학 입문서.' },
-    '행동경제학': { author:'리처드 탈러', genre:'행동경제학', desc:'행동경제학의 창시자 탈러가 수십 년간의 연구를 정리한 집대성 작.' },
-    '돈의 심리학': { author:'모건 하우절', genre:'행동경제학', desc:'부와 욕심, 질투에 대한 19가지 짧고 날카로운 이야기. 돈을 대하는 마음가짐에 초점을 맞춘다.' },
-    '스틱': { author:'칩 히스, 댄 히스', genre:'실전 적용', desc:'어떤 아이디어가 왜 기억에 남고 왜 사라지는지를 분석. 6가지 원칙으로 "달라붙는" 메시지를 만드는 법.' },
-    '훅': { author:'니르 이얄', genre:'실전 적용', desc:'사람들을 제품에 지속적으로 돌아오게 만드는 4단계 훅 모델을 체계적으로 설명.' },
-    '블링크': { author:'말콤 글래드웰', genre:'실전 적용', desc:'첫인상과 순간적 판단의 힘을 탐구. 전문가의 직관이 어떻게 형성되고 언제 믿어야 하는지 다양한 사례로 풀어낸다.' },
-    '총·균·쇠': { author:'재레드 다이아몬드', genre:'사회과학', desc:'왜 어떤 문명은 다른 문명을 정복했는가? 지리·환경·생태가 인류 역사를 어떻게 결정지었는지 방대한 스케일로 추적.' },
-    '파친코': { author:'이민진', genre:'소설', desc:'재일 한인 4대 가족의 삶을 통해 정체성·차별·생존을 그려낸 서사 대작.' },
-    '돈의 속성': { author:'김승호', genre:'에세이', desc:'스노우폭스 회장 김승호가 돈을 대하는 태도와 철학을 담은 에세이.' },
-    '사피엔스': { author:'유발 하라리', genre:'인문', desc:'호모 사피엔스가 지구를 지배하게 된 과정을 인지·농업·과학 혁명으로 나눠 통찰력 있게 서술.' },
-    '정의란 무엇인가': { author:'마이클 샌델', genre:'철학', desc:'하버드 명강의를 책으로 엮은 정치철학 입문서. 공리주의·자유주의·공동체주의를 현실 사례로 충돌시킨다.' },
-  };
-
   const modalOverlay = document.getElementById('bookModal');
-  function openBookModal(title, fallbackAuthor, fallbackGenre) {
-    const data = BOOK_DB[title] || { author: fallbackAuthor || '', genre: fallbackGenre || '도서', desc: '도서 상세 정보를 준비 중입니다.' };
-    document.getElementById('modalGenre').textContent = data.genre;
-    document.getElementById('modalTitle').textContent = title;
-    document.getElementById('modalAuthor').textContent = data.author;
-    document.getElementById('modalDesc').textContent = data.desc;
+
+  async function openBookModal(title, fallbackAuthor, fallbackGenre) {
     const q = encodeURIComponent(title);
+    document.getElementById('modalGenre').textContent = fallbackGenre || '도서';
+    document.getElementById('modalTitle').textContent = title;
+    document.getElementById('modalAuthor').textContent = fallbackAuthor || '';
+    document.getElementById('modalPublisher').textContent = '';
+    document.getElementById('modalDesc').textContent = '';
+    document.getElementById('modalDescWrap').innerHTML = '<div class="modal-loading">책 정보를 불러오는 중...</div>';
+    document.getElementById('modalCover').classList.remove('loaded');
     document.getElementById('modalKyobo').href = `https://search.kyobobook.co.kr/search?keyword=${q}`;
     document.getElementById('modalNaver').href = `https://search.shopping.naver.com/book/search?query=${q}`;
     modalOverlay.classList.add('open');
     document.body.style.overflow = 'hidden';
+
+    try {
+      const res = await fetch(`/api/book-info?title=${q}`);
+      const json = await res.json();
+      if (json.ok && json.book) {
+        const b = json.book;
+        document.getElementById('modalAuthor').textContent = b.author;
+        document.getElementById('modalPublisher').textContent = b.publisher + (b.pubdate ? ' · ' + b.pubdate.slice(0,4) : '');
+        document.getElementById('modalDescWrap').innerHTML = `<p class="modal-desc">${b.description || '설명 없음'}</p>`;
+        if (b.link) document.getElementById('modalNaver').href = b.link;
+        if (b.image) {
+          const img = document.getElementById('modalCoverImg');
+          img.src = b.image;
+          img.onload = () => document.getElementById('modalCover').classList.add('loaded');
+        }
+      } else {
+        document.getElementById('modalDescWrap').innerHTML = `<p class="modal-desc">도서 상세 정보를 준비 중입니다.</p>`;
+      }
+    } catch {
+      document.getElementById('modalDescWrap').innerHTML = `<p class="modal-desc">정보를 불러올 수 없습니다.</p>`;
+    }
   }
   window.openBookModal = openBookModal;
   function closeModal() { modalOverlay.classList.remove('open'); document.body.style.overflow = ''; }
@@ -922,30 +994,82 @@
   }
   setupAutocomplete(document.getElementById('heroInput'), document.getElementById('heroAC'));
 
-  // ====== URL sharing ======
-  (function () {
-    const kw = new URLSearchParams(location.search).get('keyword');
-    if (kw) document.getElementById('heroInput').value = kw;
-  })();
-  document.getElementById('shareBtn').addEventListener('click', () => {
-    const kw = (document.getElementById('heroInput').value || '').trim();
-    const url = location.origin + location.pathname + (kw ? '?keyword=' + encodeURIComponent(kw) : '');
-    navigator.clipboard.writeText(url).then(() => showToast(kw ? `"${kw}" 지도 링크가 복사되었습니다` : '페이지 링크가 복사되었습니다'));
-  });
-
   // ====== Claude API — Generate Map ======
   const ANGLES_A = [135, 90, 45];
   const ANGLES_B = [180, 225, 270, 315, 0];
   let activeMapRadial = null;
+  let currentMapId = null;
+
+  function renderMapList(data) {
+    const listEl = document.getElementById('mapList');
+    listEl.innerHTML = '';
+
+    const depthSec = document.createElement('div');
+    depthSec.className = 'map-list-section';
+    depthSec.innerHTML = '<div class="map-list-label">전문 깊이</div>';
+    data.depth.forEach(d => {
+      const card = document.createElement('div');
+      card.className = 'map-list-card';
+      const booksHtml = d.books.map((book, i) => `
+        <li onclick="openBookModal(${JSON.stringify(book)},'',${JSON.stringify(d.label)})">
+          <span class="map-list-num">${i + 1}</span>${book}
+        </li>`).join('');
+      card.innerHTML = `<div class="map-list-meta">${d.level} · ${d.branch}</div><div class="map-list-title">${d.label}</div><ul class="map-list-books">${booksHtml}</ul>`;
+      depthSec.appendChild(card);
+    });
+    listEl.appendChild(depthSec);
+
+    const expSec = document.createElement('div');
+    expSec.className = 'map-list-section';
+    expSec.innerHTML = '<div class="map-list-label">사고의 확장</div>';
+    data.expansion.forEach(e => {
+      const card = document.createElement('div');
+      card.className = `map-list-card g-${e.genre}`;
+      card.innerHTML = `
+        <div class="map-list-meta">${e.label}</div>
+        <div class="map-list-book-row" onclick="openBookModal(${JSON.stringify(e.book)},${JSON.stringify(e.author)},${JSON.stringify(e.label)})">${e.book}</div>
+        <div class="map-list-author">${e.author}</div>`;
+      expSec.appendChild(card);
+    });
+    listEl.appendChild(expSec);
+  }
+
+  function renderMapData(keyword, data) {
+    const result = document.getElementById('mapResult');
+    const loading = document.getElementById('mapLoading');
+    const radialWrap = document.getElementById('mapRadialWrap');
+    const radialEl = document.getElementById('mapRadial');
+    const totalBooks = data.depth.reduce((s, d) => s + d.books.length, 0) + data.expansion.length;
+    document.getElementById('mapKwText').textContent = keyword;
+    document.getElementById('mapResultMeta').innerHTML = `<span>${data.depth.length} 전문 분야</span><span>${data.expansion.length} 장르 확장</span><span>${totalBooks} Books</span>`;
+    loading.style.display = 'none';
+    result.classList.add('visible');
+
+    const isMobile = window.innerWidth < 640;
+    if (isMobile) {
+      renderMapList(data);
+    } else {
+      const nodes = [
+        ...data.depth.map((d, i) => ({ dir:'A', angle:ANGLES_A[i], level:d.level, branch:d.branch, label:d.label, books:d.books })),
+        ...data.expansion.map((e, i) => ({ dir:'B', angle:ANGLES_B[i], genre:e.genre, label:e.label, book:e.book, author:e.author }))
+      ];
+      radialWrap.style.display = 'block';
+      radialEl.innerHTML = '';
+      activeMapRadial = buildRadial(radialEl, { mode:'demo', center:{ label:keyword, sub:'KEYWORD' }, nodes, hover:true });
+      setTimeout(() => activeMapRadial.play(), 100);
+    }
+  }
 
   async function generateMap(keyword) {
     const result = document.getElementById('mapResult');
     const loading = document.getElementById('mapLoading');
     const radialWrap = document.getElementById('mapRadialWrap');
     const radialEl = document.getElementById('mapRadial');
+    currentMapId = null;
     document.getElementById('mapKwText').textContent = keyword;
     result.classList.add('visible');
     loading.style.display = 'flex';
+    loading.innerHTML = '<div class="map-spinner"></div><span>지도를 그리는 중...</span>';
     radialWrap.style.display = 'none';
     radialEl.innerHTML = '';
     activeMapRadial = null;
@@ -958,21 +1082,63 @@
       const json = await res.json();
       if (!json.ok) throw new Error(json.error || '오류');
       const { data } = json;
-      const nodes = [
-        ...data.depth.map((d, i) => ({ dir:'A', angle:ANGLES_A[i], level:d.level, branch:d.branch, label:d.label, books:d.books })),
-        ...data.expansion.map((e, i) => ({ dir:'B', angle:ANGLES_B[i], genre:e.genre, label:e.label, book:e.book, author:e.author }))
-      ];
-      const totalBooks = data.depth.reduce((s, d) => s + d.books.length, 0) + data.expansion.length;
-      document.getElementById('mapResultMeta').innerHTML = `<span>${data.depth.length} 전문 분야</span><span>${data.expansion.length} 장르 확장</span><span>${totalBooks} Books</span>`;
-      loading.style.display = 'none';
-      radialWrap.style.display = 'block';
-      activeMapRadial = buildRadial(radialEl, { mode:'demo', center:{ label:keyword, sub:'KEYWORD' }, nodes, hover:true });
-      setTimeout(() => activeMapRadial.play(), 100);
+
+      // 지도 저장 후 ID로 URL 교체
+      const saveRes = await fetch('/api/save-map', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ keyword, data }) });
+      const saveJson = await saveRes.json();
+      if (saveJson.ok) {
+        currentMapId = saveJson.id;
+        if (history.replaceState) history.replaceState({}, '', '?id=' + currentMapId);
+      }
+
+      renderMapData(keyword, data);
     } catch (err) {
       loading.innerHTML = `<span style="color:var(--text-muted)">${err.message}</span>`;
     }
   }
   window.generateMap = generateMap;
+
+  // ====== ID로 저장된 지도 복원 ======
+  (async function () {
+    const params = new URLSearchParams(location.search);
+    const id = params.get('id');
+    const kw = params.get('keyword');
+    if (id) {
+      const result = document.getElementById('mapResult');
+      const loading = document.getElementById('mapLoading');
+      result.classList.add('visible');
+      loading.style.display = 'flex';
+      loading.innerHTML = '<div class="map-spinner"></div><span>지도를 불러오는 중...</span>';
+      document.getElementById('mapRadialWrap').style.display = 'none';
+      result.scrollIntoView({ behavior: 'instant', block: 'start' });
+      try {
+        const res = await fetch('/api/map/' + id);
+        const json = await res.json();
+        if (json.ok) {
+          currentMapId = id;
+          document.getElementById('heroInput').value = json.keyword;
+          saveHistory(json.keyword);
+          renderMapData(json.keyword, json.data);
+        } else {
+          loading.innerHTML = '<span style="color:var(--text-muted)">저장된 지도를 찾을 수 없습니다</span>';
+        }
+      } catch {
+        loading.innerHTML = '<span style="color:var(--text-muted)">지도를 불러올 수 없습니다</span>';
+      }
+    } else if (kw) {
+      document.getElementById('heroInput').value = kw;
+    }
+  })();
+
+  // ====== 공유 버튼 ======
+  document.getElementById('shareBtn').addEventListener('click', () => {
+    const url = currentMapId
+      ? location.origin + location.pathname + '?id=' + currentMapId
+      : location.origin + location.pathname;
+    navigator.clipboard.writeText(url).then(() =>
+      showToast(currentMapId ? '지도 링크가 복사되었습니다' : '페이지 링크가 복사되었습니다')
+    );
+  });
 
   // ====== Email Collection ======
   async function submitEmail(e) {

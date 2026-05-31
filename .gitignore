@@ -1,0 +1,17 @@
+# env
+.env
+.env.local
+.env.*.local
+
+# deps
+node_modules/
+
+# data
+signups.json
+maps.json
+
+# os
+.DS_Store
+
+# logs
+*.log
