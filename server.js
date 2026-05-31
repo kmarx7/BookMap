@@ -144,7 +144,8 @@ app.post('/api/generate-map', async (req, res) => {
     { "genre": "essay",  "label": "에세이",  "book": "책 제목", "author": "저자명" },
     { "genre": "human",  "label": "인문",    "book": "책 제목", "author": "저자명" },
     { "genre": "social", "label": "사회과학","book": "책 제목", "author": "저자명" },
-    { "genre": "phil",   "label": "철학",    "book": "책 제목", "author": "저자명" }
+    { "genre": "phil",   "label": "철학",    "book": "책 제목", "author": "저자명" },
+    { "genre": "art",    "label": "예술",    "book": "책 제목", "author": "저자명" }
   ]
 }`;
 
